@@ -282,6 +282,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------------------------------------------------------------- holdings */
 
+.holding-groups { display: flex; flex-direction: column; gap: 12px; }
+.holding-group { min-width: 0; }
+.holding-group__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 5px;
+}
+.holding-group__name { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.045em; text-transform: uppercase; }
+.holding-group__dot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
+.holding-group__meta { color: var(--text-3); font-size: 11px; white-space: nowrap; }
 .list { display: flex; flex-direction: column; }
 
 .holding {

@@ -53,6 +53,18 @@ export function PortfolioView({ booting, portfolio, report, pricing, base, onOpe
   const groups = report?.byCategory ?? [];
   const rows = report?.holdings ?? [];
   const byId = new Map(holdings.map((h) => [h.id, h]));
+  const valuationById = new Map(rows.map((row) => [row.id, row]));
+  const groupedHoldings = new Map<string, Holding[]>();
+  for (const holding of holdings) {
+    const category = valuationById.get(holding.id)?.category ?? holding.category ?? 'Uncategorised';
+    const bucket = groupedHoldings.get(category) ?? [];
+    bucket.push(holding);
+    groupedHoldings.set(category, bucket);
+  }
+  const categoryNames = [...new Set([
+    ...groups.map((group) => group.name),
+    ...groupedHoldings.keys(),
+  ])].filter((name) => groupedHoldings.has(name));
   const problems = report?.problems ?? [];
 
   return (
@@ -133,39 +145,58 @@ export function PortfolioView({ booting, portfolio, report, pricing, base, onOpe
           </button>
         }
       >
-        <div className="list">
-          {holdings.map((h) => {
-            const v = rows.find((r) => r.id === h.id);
+        <div className="holding-groups">
+          {categoryNames.map((category) => {
+            const categoryHoldings = groupedHoldings.get(category) ?? [];
+            const summary = groups.find((group) => group.name === category);
             return (
-              <button key={h.id} className="holding" onClick={() => onOpen(h)}>
-                <AssetIcon symbol={h.symbol} name={h.name} iconUrl={h.iconUrl} kind={h.kind} />
-                <span style={{ minWidth: 0 }}>
-                  <span className="holding__sym">
-                    {h.symbol}
-                    {v?.manual && <Badge>Manual</Badge>}
-                    {v?.stale && <Badge tone="warn">Stale</Badge>}
+              <section className="holding-group" key={category} aria-label={`${category} holdings`}>
+                <div className="holding-group__heading" style={categoryVars(category)}>
+                  <span className="holding-group__name">
+                    <span className="holding-group__dot" style={{ background: categoryColor(category) }} />
+                    {category}
                   </span>
-                  <span className="holding__name">{h.name || kindLabel[h.kind]}</span>
-                </span>
-                <span style={{ minWidth: 0 }}>
-                  <span className="holding__val num">
-                    {v?.valueBase != null ? money(v.valueBase, base) : '—'}
+                  <span className="holding-group__meta num">
+                    {categoryHoldings.length} {categoryHoldings.length === 1 ? 'asset' : 'assets'}
+                    {summary ? ` · ${money(summary.valueBase, base)}` : ''}
                   </span>
-                  <span className="holding__sub num">
-                    {quantity(h.quantity)} @ {v?.unitPriceBase != null ? moneyAuto(v.unitPriceBase, base) : '—'}
-                  </span>
-                </span>
-                <span className="holding__tags">
-                  <Badge tone="accent">{v?.category ?? h.category ?? '—'}</Badge>
-                  {v?.weightPct ? <Badge>{v.weightPct.toFixed(1)}%</Badge> : null}
-                  {v?.gainPct != null && (
-                    <Badge tone={v.gainPct > 0 ? 'pos' : v.gainPct < 0 ? 'neg' : 'plain'}>
-                      {signedPct(v.gainPct)}
-                    </Badge>
-                  )}
-                  {v?.error && <Badge tone="warn" title={v.error}>No price</Badge>}
-                </span>
-              </button>
+                </div>
+                <div className="list">
+                  {categoryHoldings.map((h) => {
+                    const v = valuationById.get(h.id);
+                    return (
+                      <button key={h.id} className="holding" onClick={() => onOpen(h)}>
+                        <AssetIcon symbol={h.symbol} name={h.name} iconUrl={h.iconUrl} kind={h.kind} />
+                        <span style={{ minWidth: 0 }}>
+                          <span className="holding__sym">
+                            {h.symbol}
+                            {v?.manual && <Badge>Manual</Badge>}
+                            {v?.stale && <Badge tone="warn">Stale</Badge>}
+                          </span>
+                          <span className="holding__name">{h.name || kindLabel[h.kind]}</span>
+                        </span>
+                        <span style={{ minWidth: 0 }}>
+                          <span className="holding__val num">
+                            {v?.valueBase != null ? money(v.valueBase, base) : '—'}
+                          </span>
+                          <span className="holding__sub num">
+                            {quantity(h.quantity)} @ {v?.unitPriceBase != null ? moneyAuto(v.unitPriceBase, base) : '—'}
+                          </span>
+                        </span>
+                        <span className="holding__tags">
+                          {v?.weightPct ? <Badge>{v.weightPct.toFixed(1)}%</Badge> : null}
+                          {v?.gainPct != null && (
+                            <Badge tone={v.gainPct > 0 ? 'pos' : v.gainPct < 0 ? 'neg' : 'plain'}>
+                              {signedPct(v.gainPct)}
+                            </Badge>
+                          )}
+                          {v?.error && <Badge tone="warn" title={v.error}>No price</Badge>}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>
