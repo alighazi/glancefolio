@@ -148,21 +148,21 @@ export function HoldingSheet({ holding, meta, base, valuation, onClose, onSave, 
           />
         </div>
 
-        {!isManual && holding.manualUnitPrice == null ? (
-          <div className="field">
-            <label className="field__label" htmlFor="edit-cost">Paid per unit (cost basis)</label>
-            <div className="row">
-              <input id="edit-cost" className="input num" value={costRaw} onChange={(e) => setCostRaw(e.target.value)}
-                     placeholder="0.00" inputMode="decimal" autoComplete="off" />
-              <input className="input" style={{ maxWidth: 96 }} value={costCurrency}
-                     onChange={(e) => setCostCurrency(e.target.value.toUpperCase())} maxLength={8} autoComplete="off"
-                     aria-label="Cost currency" />
-            </div>
-            <span className="field__hint">Leave empty if you do not track cost.</span>
+        <div className="field">
+          <label className="field__label" htmlFor="edit-cost">Paid per unit (cost basis)</label>
+          <div className="row">
+            <input id="edit-cost" className="input num" value={costRaw} onChange={(e) => setCostRaw(e.target.value)}
+                   placeholder="0.00" inputMode="decimal" autoComplete="off" />
+            <input className="input" style={{ maxWidth: 96 }} value={costCurrency}
+                   onChange={(e) => setCostCurrency(e.target.value.toUpperCase())} maxLength={8} autoComplete="off"
+                   aria-label="Cost currency" />
           </div>
-        ) : (
+          <span className="field__hint">Leave empty if you do not track cost.</span>
+        </div>
+
+        {(isManual || holding.manualUnitPrice != null) && (
           <div className="field">
-            <label className="field__label" htmlFor="edit-price">Price per unit (manual)</label>
+            <label className="field__label" htmlFor="edit-price">Current price per unit (manual)</label>
             <div className="row">
               <input id="edit-price" className="input num" value={priceRaw} onChange={(e) => setPriceRaw(e.target.value)}
                      placeholder="0.00" inputMode="decimal" autoComplete="off" />
@@ -171,7 +171,7 @@ export function HoldingSheet({ holding, meta, base, valuation, onClose, onSave, 
                      aria-label="Price currency" />
             </div>
             <span className="field__hint">
-              This is the conversion rate for this holding. It never changes by itself.
+              Use an FX code or BTC. BTC prices convert using the live Bitcoin/USD rate; the quoted amount per unit stays fixed.
             </span>
           </div>
         )}

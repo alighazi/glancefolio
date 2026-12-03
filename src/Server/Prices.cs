@@ -41,9 +41,23 @@ public sealed class PriceService
             problems.Add(fx.Error ?? "FX table unavailable");
 
         // ---- manual holdings: the user is the price provider ---------------
+        // Manual prices may be denominated in BTC as well as FX currencies.
+        // Resolve BTC/USD once per report, then apply it to each BTC-priced unit.
+        decimal? btcUsd = null;
+        if (holdings.Any(h => h.IsManual && string.Equals(h.ManualPriceCurrency?.Trim(), "BTC", StringComparison.OrdinalIgnoreCase)))
+        {
+            btcUsd = await _crypto.PriceFromIndexAsync("bitcoin", ct).ConfigureAwait(false);
+            if (btcUsd is not > 0)
+            {
+                var fallback = await _crypto.GetPricesAsync(["bitcoin"], ct).ConfigureAwait(false);
+                if (fallback.TryGetValue("bitcoin", out var price) && price > 0)
+                    btcUsd = price;
+            }
+        }
+
         foreach (var h in holdings.Where(h => h.IsManual))
         {
-            quotes[h.Id] = ManualQuote(h, fx);
+            quotes[h.Id] = ManualQuote(h, fx, btcUsd);
         }
 
         // ---- currencies ----------------------------------------------------
@@ -185,7 +199,7 @@ public sealed class PriceService
         };
     }
 
-    private static PriceQuote ManualQuote(Holding h, FxTable fx)
+    private static PriceQuote ManualQuote(Holding h, FxTable fx, decimal? btcUsd)
     {
         var price = h.ManualUnitPrice;
         if (price is null or <= 0)
@@ -201,13 +215,24 @@ public sealed class PriceService
             };
         }
 
-        var per = fx.UsdPerUnit(cur);
-        if (per is null)
-            return Failed(h, $"manual price is in {cur}, which has no FX path to USD");
+        decimal? usdPerUnit;
+        if (string.Equals(cur, "BTC", StringComparison.OrdinalIgnoreCase))
+        {
+            if (btcUsd is not > 0)
+                return Failed(h, "Bitcoin/USD price is unavailable, so the BTC-denominated manual price cannot be converted");
+            usdPerUnit = price.Value * btcUsd.Value;
+        }
+        else
+        {
+            var per = fx.UsdPerUnit(cur);
+            if (per is null)
+                return Failed(h, $"manual price is in {cur}, which has no FX path to USD");
+            usdPerUnit = price.Value * per.Value;
+        }
 
         return new PriceQuote
         {
-            AssetId = h.AssetId, Kind = h.Kind, UsdPerUnit = price.Value * per.Value,
+            AssetId = h.AssetId, Kind = h.Kind, UsdPerUnit = usdPerUnit,
             Source = "manual", AsOfUtc = DateTimeOffset.UtcNow
         };
     }
