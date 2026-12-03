@@ -452,7 +452,16 @@ async function main() {
 
   click(manualRow);
   await waitFor('the sheet for the manual holding', () => $('.sheet'));
-  check('the manual sheet edits the rate, not a cost basis', Boolean($('#edit-price')) && !$('#edit-cost'));
+  check('the manual sheet exposes both current price and paid price', Boolean($('#edit-price')) && Boolean($('#edit-cost')));
+  typeInto($('#edit-cost'), '1800');
+  click(byText('.sheet .btn', /Save changes/));
+  const paidPriceSaved = await waitFor('the manual paid price to persist', async () => {
+    const p = await api('/api/portfolio');
+    const saved = p.holdings.find((h) => h.symbol === 'SMOKEBAR');
+    return saved?.unitCost === 1800 ? saved : null;
+  });
+  check('manual holding paid price is editable', paidPriceSaved.unitCost === 1800,
+        JSON.stringify({ unitCost: paidPriceSaved.unitCost, costCurrency: paidPriceSaved.costCurrency }));
   const del2 = byText('.sheet .btn', /Delete holding/);
   click(del2); await settle(); click(del2);
   await waitFor('the manual holding to be deleted', async () => {
