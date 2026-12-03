@@ -171,7 +171,7 @@ export function HoldingSheet({ holding, meta, base, valuation, onClose, onSave, 
                      aria-label="Price currency" />
             </div>
             <span className="field__hint">
-              This is the conversion rate for this holding. It never changes by itself.
+              Use an FX code or BTC. BTC prices convert using the live Bitcoin/USD rate; the quoted amount per unit stays fixed.
             </span>
           </div>
         )}

@@ -552,7 +552,7 @@ static string? Validate(AddHoldingRequest req, IReadOnlySet<string> currencies, 
     if (req.UnitCost is < 0) return "cost basis cannot be negative";
 
     return ValidateCurrency(req.CostCurrency, "cost currency", currencies)
-        ?? ValidateCurrency(req.ManualPriceCurrency, "manual price currency", currencies);
+        ?? ValidateManualPriceCurrency(req.ManualPriceCurrency, currencies);
 }
 
 /// <summary>
@@ -572,7 +572,7 @@ static string? ValidateUpdate(UpdateHoldingRequest req, IReadOnlySet<string> cur
     if (categoryProblem is not null) return categoryProblem;
 
     return ValidateCurrency(req.CostCurrency, "cost currency", currencies)
-        ?? ValidateCurrency(req.ManualPriceCurrency, "manual price currency", currencies);
+        ?? ValidateManualPriceCurrency(req.ManualPriceCurrency, currencies);
 }
 
 /// <summary>
@@ -596,7 +596,7 @@ static string? ValidatePortfolio(Portfolio p, IReadOnlySet<string> currencies)
         if (h.Quantity == 0)
             return $"holding \"{h.Symbol}\" has a quantity of zero";
         var currencyProblem = ValidateCurrency(h.CostCurrency, "cost currency", currencies)
-                           ?? ValidateCurrency(h.ManualPriceCurrency, "manual price currency", currencies);
+                           ?? ValidateManualPriceCurrency(h.ManualPriceCurrency, currencies);
         if (currencyProblem is not null) return $"holding \"{h.Symbol}\": {currencyProblem}";
 
         var categoryProblem = ValidateCategory(h.Category, taxonomy);
@@ -647,6 +647,15 @@ static string? ValidateCategories(IReadOnlyList<CategoryRequest> incoming)
         if (!seen.Add(name)) return $"two categories are both called \"{name}\"";
     }
     return null;
+}
+
+static string? ValidateManualPriceCurrency(string? code, IReadOnlySet<string> currencies)
+{
+    // BTC is a supported denomination for manual unit prices and is converted
+    // using the live Bitcoin/USD quote. It is not an FX currency and therefore
+    // remains invalid for the portfolio base currency and cost basis.
+    if (string.Equals(code?.Trim(), "BTC", StringComparison.OrdinalIgnoreCase)) return null;
+    return ValidateCurrency(code, "manual price currency", currencies);
 }
 
 static string? ValidateCurrency(string? code, string what, IReadOnlySet<string> currencies)

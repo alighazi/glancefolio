@@ -488,6 +488,9 @@ function ManualStep({
                      onChange={(e) => setPriceCurrency(e.target.value.toUpperCase())} maxLength={8} autoComplete="off" />
             </div>
           </div>
+          <span className="field__hint">
+            Enter an FX code (such as USD or EUR) or BTC. BTC prices convert using the live Bitcoin/USD rate; the quoted amount per unit stays fixed.
+          </span>
           <div className="field">
             <label className="field__label" htmlFor="m-note">Note</label>
             <input id="m-note" className="input" value={note} onChange={(e) => setNote(e.target.value)}

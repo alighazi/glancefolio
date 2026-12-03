@@ -272,7 +272,19 @@ st, res, _ = call("PATCH", f"/api/holdings/{ids['GOLDBAR100']}", dict(manualPric
 check("PATCH rejects an unknown price currency", st == 400, f"HTTP {st}: {res}")
 st, res, _ = call("PATCH", f"/api/holdings/{ids['GOLDBAR100']}", dict(manualPriceCurrency="ANG"))
 check("PATCH accepts a live-only price currency", st == 200, f"HTTP {st}: {str(res)[:120]}")
-st, res, _ = call("PATCH", f"/api/holdings/{ids['GOLDBAR100']}", dict(manualPriceCurrency="USD"))
+st, res, _ = call("PATCH", f"/api/holdings/{ids['GOLDBAR100']}",
+                   dict(manualUnitPrice=0.0001, manualPriceCurrency="BTC"))
+check("PATCH accepts BTC as a manual price denomination", st == 200, f"HTTP {st}: {str(res)[:120]}")
+st, btc_report, _ = call("GET", "/api/report")
+btc_derivative = next((h for h in btc_report.get("holdings", []) if h["symbol"] == "GOLDBAR100"), {})
+btc_holding = next((h for h in btc_report.get("holdings", []) if h["symbol"] == "BTC"), {})
+check("BTC-denominated manual price converts using the Bitcoin quote",
+      st == 200 and btc_derivative.get("unitPriceBase") is not None
+      and btc_holding.get("unitPriceBase") is not None
+      and abs(btc_derivative["unitPriceBase"] - btc_holding["unitPriceBase"] * 0.0001) < 0.01,
+      f"derivative={btc_derivative.get('unitPriceBase')} BTC={btc_holding.get('unitPriceBase')}")
+st, res, _ = call("PATCH", f"/api/holdings/{ids['GOLDBAR100']}",
+                   dict(manualUnitPrice=3750.0, manualPriceCurrency="USD"))
 check("PATCH back to USD", st == 200)
 
 # A whole-portfolio replace must be validated as well.

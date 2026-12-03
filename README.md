@@ -101,8 +101,11 @@ The point of the app is that you never type a ticker into a column and hope.
 **If it cannot be found**, the miss says so and offers *Add "…" manually*: name,
 amount, and **the price per unit you supply yourself**, in any currency. That
 covers physical metal, a private deal, a delisted ticker, a foreign bank
-balance. Manual holdings are badged as such, never pretend to update, and are
-converted through the same FX table as everything else.
+balance. Manual holdings are badged as such, never pretend their quoted unit
+price updates, and convert through FX. You can also denominate a manual unit
+price in BTC; the app converts it using the live Bitcoin/USD quote. This is
+useful for derivatives with a fixed BTC multiplier: enter the BTC amount per
+unit (for example, `0.001 BTC`).
 
 **Categories** are chosen for you from the provider's own classification — an
 ETF is a fund because Yahoo says `ETF`, not because of the shape of the symbol.
