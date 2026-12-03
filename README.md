@@ -1,4 +1,4 @@
-# Glancefolio — a mobile-first mixed-asset tracker
+# Glancefolio — Your investment portfolio in a glance
 
 Track cash, crypto, stocks, funds, indices, futures and things no provider has
 ever heard of in one place, valued in the currency you actually think in.
