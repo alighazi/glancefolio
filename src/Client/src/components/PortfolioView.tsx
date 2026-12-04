@@ -49,7 +49,8 @@ export function PortfolioView({ booting, portfolio, report, pricing, base, onOpe
 
   const total = report?.totalBase ?? 0;
   const gain = report?.totalGainBase ?? null;
-  const gainPct = report?.totalGainPct ?? null;
+  const gainPct = report?.totalGainPortfolioPct ?? null;
+  const gainTrackedCount = report?.holdings.filter((h) => h.gainBase != null).length ?? 0;
   const groups = report?.byCategory ?? [];
   const rows = report?.holdings ?? [];
   const byId = new Map(holdings.map((h) => [h.id, h]));
@@ -80,11 +81,15 @@ export function PortfolioView({ booting, portfolio, report, pricing, base, onOpe
         </div>
         <div className="hero__meta">
           {gainPct !== null && gainPct !== undefined && (
-            <span className={`delta ${gainPct > 0 ? 'delta--pos' : gainPct < 0 ? 'delta--neg' : 'delta--flat'} num`}>
+            <span
+              className={`delta ${gainPct > 0 ? 'delta--pos' : gainPct < 0 ? 'delta--neg' : 'delta--flat'} num`}
+              title="Known unrealized gain or loss divided by the current total portfolio value. Only positions with both a paid price and a live price contribute to the gain."
+            >
               <Icon name={gainPct >= 0 ? 'up' : 'down'} size={13} strokeWidth={2.2} />
-              {signedMoney(gain, base)} ({signedPct(gainPct)})
+              {signedMoney(gain, base)} ({signedPct(gainPct)} of {report?.unpricedCount ? 'priced value' : 'portfolio value'})
             </span>
           )}
+          {gainTrackedCount > 0 && <span>gain tracked for {gainTrackedCount}/{holdings.length} positions</span>}
           <span>in {base}</span>
           {report && (
             <span>

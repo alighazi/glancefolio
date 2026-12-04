@@ -103,7 +103,10 @@ export interface ValuationReport {
   totalBase: number;
   totalCostBase?: number | null;
   totalGainBase?: number | null;
+  /** Return on tracked cost basis. */
   totalGainPct?: number | null;
+  /** Known gain/loss as a share of the current total portfolio value. */
+  totalGainPortfolioPct?: number | null;
   byCategory: GroupTotal[];
   bySector: GroupTotal[];
   holdings: HoldingValuation[];

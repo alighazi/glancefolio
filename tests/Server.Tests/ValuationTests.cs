@@ -376,8 +376,9 @@ public class ValuationTests
 
         Assert.Equal(62_000m, r.TotalBase);
         Assert.Equal(1_500m, r.TotalCostBase);
-        Assert.Equal(500m, r.TotalGainBase);      // over AAPL alone, not over 62000
-        Assert.Equal(33.33m, r.TotalGainPct);
+        Assert.Equal(500m, r.TotalGainBase);      // known gain is over AAPL alone
+        Assert.Equal(33.33m, r.TotalGainPct);     // return on AAPL's cost basis
+        Assert.Equal(0.81m, r.TotalGainPortfolioPct); // gain contribution against all current portfolio value
     }
 
     [Fact]

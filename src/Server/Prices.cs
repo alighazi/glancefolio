@@ -386,6 +386,9 @@ public static class Valuation
             totalGain = Round(v - c, Money);
             if (c != 0) totalGainPct = Round((v - c) / c * 100m, Weight);
         }
+        var totalGainPortfolioPct = total > 0 && totalGain is not null
+            ? Round(totalGain.Value / total * 100m, Weight)
+            : null;
 
         return new ValuationReport
         {
@@ -394,6 +397,7 @@ public static class Valuation
             TotalCostBase = totalCost,
             TotalGainBase = totalGain,
             TotalGainPct = totalGainPct,
+            TotalGainPortfolioPct = totalGainPortfolioPct,
             ByCategory = byCategory,
             BySector = bySector,
             Holdings = rows.OrderByDescending(r => r.ValueBase ?? 0m).ToList(),

@@ -119,6 +119,10 @@ st, rep, ms = call("GET", "/api/report")
 check("GET /api/report", st == 200, f"HTTP {st} {ms}ms")
 print(f"\n=== report in {rep['baseCurrency']} ({ms}ms) ===")
 assert rep["baseCurrency"] == "USD", f"expected the report in USD, got {rep['baseCurrency']}"
+check("headline gain percentage is contribution against total portfolio value",
+      rep.get("totalGainPortfolioPct") is not None and rep["totalBase"] > 0
+      and abs(rep["totalGainPortfolioPct"] - rep["totalGainBase"] / rep["totalBase"] * 100) < 0.01,
+      f"gain={rep.get('totalGainBase')} total={rep['totalBase']} pct={rep.get('totalGainPortfolioPct')}")
 print(f"total      {rep['totalBase']:>16,.2f}")
 print(f"priced/unpriced/stale  {rep['pricedCount']}/{rep['unpricedCount']}/{rep['staleCount']}")
 for p in rep["problems"]:

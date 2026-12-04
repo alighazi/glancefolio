@@ -34,6 +34,8 @@ export function ReportsView({ report, booting, pricing, base, onRefresh }: Props
 
   const { byCategory, bySector, holdings, totalBase } = report;
   const hasCost = holdings.some((h) => h.costBase != null);
+  const gainTrackedCount = holdings.filter((h) => h.gainBase != null).length;
+  const gainPortfolioPct = report.totalGainPortfolioPct;
 
   return (
     <>
@@ -52,12 +54,13 @@ export function ReportsView({ report, booting, pricing, base, onRefresh }: Props
           <span className="small muted">in {base}</span>
         </div>
         <div className="hero__meta" style={{ marginTop: 10 }}>
-          {hasCost && report.totalGainPct != null && (
-            <span className={`delta ${report.totalGainPct > 0 ? 'delta--pos' : report.totalGainPct < 0 ? 'delta--neg' : 'delta--flat'} num`}>
-              <Icon name={report.totalGainPct >= 0 ? 'up' : 'down'} size={13} strokeWidth={2.2} />
-              {signedMoney(report.totalGainBase, base)} ({signedPct(report.totalGainPct)})
+          {gainPortfolioPct != null && (
+            <span className={`delta ${gainPortfolioPct > 0 ? 'delta--pos' : gainPortfolioPct < 0 ? 'delta--neg' : 'delta--flat'} num`}>
+              <Icon name={gainPortfolioPct >= 0 ? 'up' : 'down'} size={13} strokeWidth={2.2} />
+              {signedMoney(report.totalGainBase, base)} ({signedPct(gainPortfolioPct)} of {report.unpricedCount ? 'priced value' : 'portfolio value'})
             </span>
           )}
+          {gainTrackedCount > 0 && <span>gain tracked for {gainTrackedCount}/{holdings.length} positions</span>}
           <span>{report.pricedCount} of {holdings.length} priced</span>
           <span>as of {timeAgo(report.asOfUtc)}</span>
         </div>
