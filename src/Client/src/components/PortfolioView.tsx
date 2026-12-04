@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { AssetIcon, Badge, Card, Empty, Icon } from './ui';
 import { kindLabel, money, moneyAuto, quantity, signedMoney, signedPct, timeAgo } from '../format';
 import { categoryColor, categoryVars } from '../palette';
-import type { Holding, Portfolio, ValuationReport } from '../types';
+import type { Holding, HoldingValuation, Portfolio, ValuationReport } from '../types';
 
 interface Props {
   booting: boolean;
@@ -14,7 +15,10 @@ interface Props {
   onRefresh: () => void;
 }
 
+type HoldingSort = 'value-desc' | 'value-asc' | 'name-asc' | 'gain-desc' | 'gain-asc';
+
 export function PortfolioView({ booting, portfolio, report, pricing, base, onOpen, onAdd, onRefresh }: Props) {
+  const [holdingSort, setHoldingSort] = useState<HoldingSort>('value-desc');
   if (booting) return <PortfolioSkeleton />;
 
   const holdings = portfolio?.holdings ?? [];
@@ -145,14 +149,30 @@ export function PortfolioView({ booting, portfolio, report, pricing, base, onOpe
         title={`Holdings (${holdings.length})`}
         className="card--flush"
         action={
-          <button className="btn btn--ghost btn--sm" onClick={onRefresh} disabled={pricing}>
-            <Icon name="refresh" size={14} /> {pricing ? 'Pricing…' : 'Refresh'}
-          </button>
+          <div className="holding-actions">
+            <label className="sr-only" htmlFor="holding-sort">Sort positions</label>
+            <select
+              id="holding-sort"
+              className="select holding-sort"
+              value={holdingSort}
+              onChange={(event) => setHoldingSort(event.target.value as HoldingSort)}
+            >
+              <option value="value-desc">Value: high to low</option>
+              <option value="value-asc">Value: low to high</option>
+              <option value="name-asc">Name: A to Z</option>
+              <option value="gain-desc">Gain: high to low</option>
+              <option value="gain-asc">Gain: low to high</option>
+            </select>
+            <button className="btn btn--ghost btn--sm" onClick={onRefresh} disabled={pricing}>
+              <Icon name="refresh" size={14} /> {pricing ? 'Pricing…' : 'Refresh'}
+            </button>
+          </div>
         }
       >
         <div className="holding-groups">
           {categoryNames.map((category) => {
-            const categoryHoldings = groupedHoldings.get(category) ?? [];
+            const categoryHoldings = [...(groupedHoldings.get(category) ?? [])]
+              .sort((a, b) => compareHoldings(a, b, holdingSort, valuationById));
             const summary = groups.find((group) => group.name === category);
             return (
               <section className="holding-group" key={category} aria-label={`${category} holdings`}>
@@ -216,6 +236,28 @@ export function PortfolioView({ booting, portfolio, report, pricing, base, onOpe
       </p>
     </>
   );
+}
+
+function compareHoldings(
+  a: Holding,
+  b: Holding,
+  sort: HoldingSort,
+  valuations: Map<string, HoldingValuation>,
+): number {
+  if (sort === 'name-asc') {
+    return (a.name || a.symbol).localeCompare(b.name || b.symbol, undefined, { sensitivity: 'base' });
+  }
+
+  const field = sort.startsWith('gain') ? 'gainBase' : 'valueBase';
+  const left = valuations.get(a.id)?.[field] ?? null;
+  const right = valuations.get(b.id)?.[field] ?? null;
+  // Keep unpriced/untracked positions at the end for either sort direction.
+  if (left == null && right != null) return 1;
+  if (left != null && right == null) return -1;
+  if (left == null || right == null) return (a.name || a.symbol).localeCompare(b.name || b.symbol);
+
+  const direction = sort.endsWith('asc') ? 1 : -1;
+  return (left - right) * direction || (a.name || a.symbol).localeCompare(b.name || b.symbol);
 }
 
 function PortfolioSkeleton() {
