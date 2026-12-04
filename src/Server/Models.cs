@@ -210,7 +210,10 @@ public sealed record ValuationReport
     public decimal TotalBase { get; init; }
     public decimal? TotalCostBase { get; init; }
     public decimal? TotalGainBase { get; init; }
+    /// <summary>Return on cost basis for holdings with both price and cost data.</summary>
     public decimal? TotalGainPct { get; init; }
+    /// <summary>Known gain/loss as a percentage of the current total portfolio value.</summary>
+    public decimal? TotalGainPortfolioPct { get; init; }
     public List<GroupTotal> ByCategory { get; init; } = new();
     public List<GroupTotal> BySector { get; init; } = new();
     public List<HoldingValuation> Holdings { get; init; } = new();

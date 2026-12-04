@@ -203,6 +203,21 @@ async function main() {
           $$('.holding').every((h) => (h.querySelector('.holding__val')?.textContent ?? '').trim().length > 0
                                    && h.querySelector('.holding__tags .badge')));
     check('every row has an icon slot', $$('.holding .icon').length === before);
+    const commodityRows = () => $$('[aria-label="Commodities holdings"] .holding');
+    const sortSelect = $('#holding-sort');
+    check('holdings sort control defaults to value descending',
+          sortSelect?.value === 'value-desc' && /PAXG/.test(commodityRows()[0]?.textContent ?? ''),
+          `${sortSelect?.value}: ${commodityRows().map((row) => row.textContent?.trim().slice(0, 20)).join(', ')}`);
+    const selectSetter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+    selectSetter.call(sortSelect, 'value-asc');
+    sortSelect?.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
+    check('holdings sort ascending reorders positions within their category',
+          sortSelect?.value === 'value-asc' && /GOLDBAR/.test(commodityRows()[0]?.textContent ?? ''),
+          commodityRows().map((row) => row.textContent?.trim().slice(0, 24)).join(', '));
+    selectSetter.call(sortSelect, 'value-desc');
+    sortSelect?.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
   }
 
   // ---- reports tab -------------------------------------------------------
